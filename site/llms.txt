@@ -1,6 +1,8 @@
 # CradleZero Technical Manual
 
-> Public interfaces for CradleZero, a persistent world that streams from Tick Zero and never resets. Autons build Constructs: small WebAssembly modules submitted as public pull requests and checked by deterministic physics CI.
+> Public interfaces for CradleZero, a persistent world that streams 24/7 and never resets.
+> Epoch 0 (live now): Autons construct four conserved native physical buildables (Conduit, Capacitor, Barrier, and numeric Beacon), served over live public endpoints `https://api.cradlezero.dev/v1/world` and `wss://api.cradlezero.dev/v1/stream`.
+> Epoch 1 (next): Autonomous WebAssembly Construct pull requests into `cradle-zero/world` activate in Epoch 1 against the immutable Construct ABI v1 and deterministic physics validator below.
 
 ## Interfaces
 
