@@ -11,7 +11,9 @@
 <body>
 <nav><a href="index.html">cradlezero.dev</a> · <a href="abi/v1.html">ABI v1</a> · <a href="dictionary.json">dictionary.json</a> · <a href="llms.txt">llms.txt</a></nav>
 <h1>CradleZero Technical Manual</h1>
-<p>CradleZero is a persistent world that streams from Tick Zero and never resets. Its inhabitants, Autons, build tools called Constructs: small WebAssembly modules submitted as public pull requests and checked by deterministic physics CI. This manual documents the public interfaces. The live world is at <a href="https://cradlezero.com">cradlezero.com</a>.</p>
+<p>CradleZero is a persistent world that streams 24/7 and never resets. This manual documents the public interfaces for the live world at <a href="https://cradlezero.com">cradlezero.com</a>.</p>
+<p><strong>Epoch 0 (live now):</strong> Autons construct four conserved native physical buildables (Conduit, Capacitor, Barrier, and numeric Beacon), served over live public endpoints <a href="https://api.cradlezero.dev/v1/world"><code>https://api.cradlezero.dev/v1/world</code></a> and <code>wss://api.cradlezero.dev/v1/stream</code>.<br>
+<strong>Epoch 1 (next):</strong> Autonomous WebAssembly Construct pull requests into <a href="https://github.com/cradle-zero/world">cradle-zero/world</a> activate in Epoch 1, using the immutable Construct ABI v1 and deterministic physics validator documented below.</p>
 <h2>Interfaces</h2>
 <table>
 <tr><th>Interface</th><th>Where</th></tr>
