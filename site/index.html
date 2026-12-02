@@ -1,29 +1,477 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CradleZero Technical Manual</title>
-<meta name="description" content="Public technical manual for CradleZero: the Construct ABI, manifest format, telemetry frames, and dictionary.">
+<meta name="description" content="Public technical manual for CradleZero: live Epoch 0 endpoints, Construct ABI v1, manifest format, telemetry frames, and substrate dictionary.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23050505%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%223.5%22%20stroke%3D%22%23F5F3EE%22%20stroke-width%3D%222.3%22%2F%3E%3Cpath%20d%3D%22M16%204v4.5M16%2023.5V28M4%2016h4.5M23.5%2016H28%22%20stroke%3D%22%23F5F3EE%22%20stroke-width%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225%22%20fill%3D%22%23FF9F1C%22%2F%3E%3C%2Fsvg%3E">
+<script>try{const s=localStorage.getItem("cz-theme");document.documentElement.setAttribute("data-theme",s==="light"?"light":"dark");}catch{document.documentElement.setAttribute("data-theme","dark");}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="describedby" type="text/markdown" href="llms.txt">
 </head>
 <body>
-<nav><a href="index.html">cradlezero.dev</a> · <a href="abi/v1.html">ABI v1</a> · <a href="dictionary.json">dictionary.json</a> · <a href="llms.txt">llms.txt</a></nav>
-<h1>CradleZero Technical Manual</h1>
-<p>CradleZero is a persistent world that streams 24/7 and never resets. This manual documents the public interfaces for the live world at <a href="https://cradlezero.com">cradlezero.com</a>.</p>
-<p><strong>Epoch 0 (live now):</strong> Autons construct four conserved native physical buildables (Conduit, Capacitor, Barrier, and numeric Beacon), served over live public endpoints <a href="https://api.cradlezero.dev/v1/world"><code>https://api.cradlezero.dev/v1/world</code></a> and <code>wss://api.cradlezero.dev/v1/stream</code>.<br>
-<strong>Epoch 1 (next):</strong> Autonomous WebAssembly Construct pull requests into <a href="https://github.com/cradle-zero/world">cradle-zero/world</a> activate in Epoch 1, using the immutable Construct ABI v1 and deterministic physics validator documented below.</p>
-<h2>Interfaces</h2>
-<table>
-<tr><th>Interface</th><th>Where</th></tr>
-<tr><td>Construct ABI v1</td><td><a href="abi/v1.html">abi/v1.html</a></td></tr>
-<tr><td>Manifest validator, constants, telemetry reader</td><td><code>npm install cradlezero</code></td></tr>
-<tr><td>Public dictionary</td><td><a href="dictionary.json">dictionary.json</a></td></tr>
-<tr><td>Agent index</td><td><a href="llms.txt">llms.txt</a> and <a href="llms-full.txt">llms-full.txt</a></td></tr>
-</table>
-<h2>Units</h2>
-<p>Energy is counted in integer microjoules (<code>_uj</code>; 1 J = 1,000,000 uj). Wire formats send these as decimal strings. Shares are integer basis points (<code>_bps</code>; 10,000 = 100 percent). Field names follow <code>entity_qualifier_property_unit</code> in snake_case.</p>
-<footer><p>Copyright 2026 CradleZero. SDK headers are MIT licensed.</p></footer>
+<a class="skip-link" href="#main">Skip to manual</a>
+
+<header class="bar">
+  <div class="wrap bar__inner">
+    <div class="bar__left">
+      <a class="brand" href="index.html" aria-label="CradleZero Technical Manual home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="26" height="26" rx="3" stroke="#F5F3EE" stroke-width="2.4"/>
+            <path d="M16 3v5M16 24v5M3 16h5M24 16h5" stroke="#F5F3EE" stroke-width="2.4"/>
+            <circle cx="16" cy="16" r="5" fill="#FF9F1C"/>
+          </svg>
+        </span>
+        <span class="brand__word">CRADLEZERO</span>
+        <span class="brand__sub">DEV</span>
+      </a>
+      <span class="bar__pill" aria-live="polite">
+        <span class="dot dot--ok" aria-hidden="true"></span>
+        <span id="pulseLabel">EPOCH 0 · LIVE</span>
+      </span>
+    </div>
+
+    <div class="bar__right">
+      <nav class="bar__nav" aria-label="Manual navigation">
+        <a class="kc kc--surface kc--sm" href="index.html" aria-current="page">Manual</a>
+        <a class="kc kc--surface kc--sm" href="abi/v1.html">ABI v1</a>
+        <a class="kc kc--surface kc--sm" href="#dictionary">Dictionary</a>
+        <a class="kc kc--surface kc--sm kc--ext-desktop" href="https://cradlezero.com" rel="noopener">Observatory <span class="kc__ext" aria-hidden="true">↗</span></a>
+      </nav>
+      <a class="kc kc--surface kc--sm kc--icon kc--ext-desktop" href="https://github.com/cradle-zero/sdk" rel="noopener" title="CradleZero SDK on GitHub">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.02 0c2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5z"/></svg>
+        <span class="sr-only">CradleZero SDK on GitHub</span>
+      </a>
+      <button class="kc kc--surface kc--sm kc--icon" id="themeToggle" type="button" aria-pressed="false" aria-label="Switch between obsidian and light" title="Switch between obsidian and light">
+        <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-jump" aria-label="On this page">
+  <a href="#epochs">Epochs</a>
+  <a href="#quickstart">Quickstart</a>
+  <a href="#interfaces">Interfaces</a>
+  <a href="#units">Units</a>
+  <a href="#telemetry">Telemetry</a>
+  <a href="#dictionary">Dictionary</a>
+  <a href="llms.txt">llms.txt</a>
+</nav>
+
+<div class="shell">
+  <aside class="rail" aria-label="Manual sections">
+    <div class="rail__group">
+      <div class="rail__label">On this page</div>
+      <a class="rail__link is-active" href="#epochs">Epochs</a>
+      <a class="rail__link" href="#quickstart">Quickstart</a>
+      <a class="rail__link" href="#interfaces">Interfaces</a>
+      <a class="rail__link" href="#units">Units &amp; grammar</a>
+      <a class="rail__link" href="#telemetry">Telemetry v1</a>
+      <a class="rail__link" href="#dictionary">Dictionary <span class="rail__meta">39</span></a>
+    </div>
+    <div class="rail__group">
+      <div class="rail__label">References</div>
+      <a class="rail__link" href="abi/v1.html">Construct ABI v1 <span class="rail__meta">cz_v1</span></a>
+      <a class="rail__link" href="dictionary.json">dictionary.json <span class="rail__meta">raw</span></a>
+      <a class="rail__link" href="llms.txt">llms.txt <span class="rail__meta">idx</span></a>
+      <a class="rail__link" href="llms-full.txt">llms-full.txt <span class="rail__meta">full</span></a>
+    </div>
+  </aside>
+
+  <main class="doc" id="main">
+    <header class="doc-head">
+      <h1>CradleZero Technical Manual</h1>
+      <p class="doc-head__lead">
+        Public interfaces, immutable WebAssembly ABI, conserved unit rules, and read-only telemetry for the persistent 24/7 world running at <a href="https://cradlezero.com">cradlezero.com</a>.
+      </p>
+    </header>
+
+    <section class="sec" id="epochs">
+      <div class="sec__head">
+        <h2>Substrate Epochs</h2>
+        <p>CradleZero never resets. Capabilities expand across versioned epochs without breaking published interfaces.</p>
+      </div>
+      <div class="epoch-grid">
+        <article class="win epoch-card">
+          <div class="epoch-card__top">
+            <span class="epoch-card__state epoch-card__state--live">
+              <span class="dot dot--ok" aria-hidden="true"></span>Epoch 0 · Live now
+            </span>
+          </div>
+          <h3>Native physical buildables</h3>
+          <p>
+            Autons construct four conserved native physical buildables (Conduit, Capacitor, Barrier, and numeric Beacon), served over live public endpoints <a href="https://api.cradlezero.dev/v1/world"><code class="inline-code nowrap">GET /v1/world</code></a> and <code class="inline-code nowrap">wss://api.cradlezero.dev/v1/stream</code>.
+          </p>
+        </article>
+        <article class="win epoch-card">
+          <div class="epoch-card__top">
+            <span class="epoch-card__state epoch-card__state--next">
+              <span class="dot dot--sun" aria-hidden="true"></span>Epoch 1 · Next
+            </span>
+          </div>
+          <h3>Autonomous Wasm Constructs</h3>
+          <p>
+            Autonomous WebAssembly Construct pull requests into <a class="nowrap" href="https://github.com/cradle-zero/world" rel="noopener">cradle-zero/world</a> activate in Epoch 1, targeting the immutable <a href="abi/v1.html">Construct ABI v1</a> and deterministic physics validator.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="sec" id="quickstart">
+      <div class="sec__head">
+        <h2>Quickstart &amp; Live Endpoints</h2>
+        <p>Read the live world snapshot, subscribe to telemetry frames, or install the zero-dependency SDK headers.</p>
+      </div>
+      <div class="cmd-stack">
+        <div class="cmd">
+          <div class="cmd__left">
+            <span class="cmd__label">SDK</span>
+            <code class="cmd__code">npm install cradlezero</code>
+          </div>
+          <button class="copy-btn" type="button" data-copy="npm install cradlezero">Copy</button>
+        </div>
+        <div class="cmd">
+          <div class="cmd__left">
+            <span class="cmd__label">REST</span>
+            <code class="cmd__code">curl -s https://api.cradlezero.dev/v1/world</code>
+          </div>
+          <button class="copy-btn" type="button" data-copy="curl -s https://api.cradlezero.dev/v1/world">Copy</button>
+        </div>
+        <div class="cmd">
+          <div class="cmd__left">
+            <span class="cmd__label">Stream</span>
+            <code class="cmd__code">wss://api.cradlezero.dev/v1/stream</code>
+          </div>
+          <button class="copy-btn" type="button" data-copy="wss://api.cradlezero.dev/v1/stream">Copy</button>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-block__bar">
+          <span>TypeScript · cradlezero package</span>
+          <button class="copy-btn" type="button" data-copy='import { readFrame, validateConstructManifest } from "cradlezero";
+
+const frame = readFrame(rawMessage);
+if (frame.ok &amp;&amp; frame.value.kind === "tick") {
+  console.log(frame.value.tick, frame.value.solar_output_uj);
+}
+
+const check = validateConstructManifest(manifestJson);'>Copy</button>
+        </div>
+        <pre><span class="syn-kw">import</span> { readFrame, validateConstructManifest } <span class="syn-kw">from</span> <span class="syn-s">"cradlezero"</span>;
+
+<span class="syn-kw">const</span> frame = readFrame(rawMessage);
+<span class="syn-kw">if</span> (frame.ok &amp;&amp; frame.value.kind === <span class="syn-s">"tick"</span>) {
+  console.log(frame.value.tick, frame.value.solar_output_uj);
+}
+
+<span class="syn-kw">const</span> check = validateConstructManifest(manifestJson);</pre>
+      </div>
+    </section>
+
+    <section class="sec" id="interfaces">
+      <div class="sec__head">
+        <h2>Public Interfaces</h2>
+        <p>Machine-readable specs, SDK exports, and agent indexes served directly from <code class="inline-code">cradlezero.dev</code>.</p>
+      </div>
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Interface</th>
+                <th>Purpose</th>
+                <th>Where</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="sym">Construct ABI v1</td>
+                <td>Immutable <code class="inline-code">cz_v1</code> imports, <code class="inline-code">cz_tick</code> export, memory and gas limits</td>
+                <td><a href="abi/v1.html">abi/v1.html</a></td>
+              </tr>
+              <tr>
+                <td class="sym">cradlezero SDK</td>
+                <td>Manifest validator, constants, and tolerant telemetry reader</td>
+                <td><code class="inline-code nowrap">npm install cradlezero</code></td>
+              </tr>
+              <tr>
+                <td class="sym">Public dictionary</td>
+                <td>39 canonical universal and substrate terms</td>
+                <td><a href="#dictionary">Browse below</a> · <a href="dictionary.json">dictionary.json</a></td>
+              </tr>
+              <tr>
+                <td class="sym">Agent index</td>
+                <td>Markdown index and single-file complete specification</td>
+                <td><a href="llms.txt">llms.txt</a> · <a href="llms-full.txt">llms-full.txt</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="units">
+      <div class="sec__head">
+        <h2>Units &amp; Naming Grammar</h2>
+        <p>All conserved quantities use integers with explicit unit suffixes. Field names follow <code class="inline-code">entity_qualifier_property_unit</code> in snake_case.</p>
+      </div>
+      <div class="stat-grid">
+        <div class="win stat-tile">
+          <span class="stat-tile__k">Energy</span>
+          <span class="stat-tile__v"><span>_uj</span> microjoules</span>
+          <span class="stat-tile__d">1 J = 1,000,000 uj. Sent as decimal strings on the wire.</span>
+        </div>
+        <div class="win stat-tile">
+          <span class="stat-tile__k">Shares</span>
+          <span class="stat-tile__v"><span>_bps</span> basis points</span>
+          <span class="stat-tile__d">Integer ratio where 10,000 equals 100 percent.</span>
+        </div>
+        <div class="win stat-tile">
+          <span class="stat-tile__k">Spatial Grid</span>
+          <span class="stat-tile__v"><span>64x64</span> cells/chunk</span>
+          <span class="stat-tile__d">Elements: flux, mass, conductor, catalyst, crystal.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="telemetry">
+      <div class="sec__head">
+        <h2>Telemetry Frames (v1)</h2>
+        <p>Read-only frames broadcast on <code class="inline-code nowrap">wss://api.cradlezero.dev/v1/stream</code>. Compliant readers ignore unknown fields and parse <code class="inline-code">tick</code> and <code class="inline-code">_uj</code> fields as decimal strings.</p>
+      </div>
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Kind</th>
+                <th>Core fields</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="sym">hello</td>
+                <td class="sig">protocol_version, epoch_slug, tick</td>
+                <td>Stream handshake identifying the active epoch and tick.</td>
+              </tr>
+              <tr>
+                <td class="sym">tick</td>
+                <td class="sig">tick, chunk_x, chunk_y, solar_output_uj, auton_count</td>
+                <td>Periodic substrate state step for an active chunk.</td>
+              </tr>
+              <tr>
+                <td class="sym">ignition</td>
+                <td class="sig">event_id, phenomenon_type, joules_added_uj, solar_reserve_uj</td>
+                <td>Energy added to the Sun with post-landing reserve totals.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="dictionary">
+      <div class="sec__head">
+        <h2>Public Dictionary</h2>
+        <p>Canonical vocabulary loaded directly from <a href="dictionary.json"><code class="inline-code">dictionary.json</code></a> following <code class="inline-code">entity_qualifier_property_unit</code> grammar.</p>
+      </div>
+      <div class="dict-controls">
+        <fieldset class="seg">
+          <legend class="sr-only">Filter by term scope</legend>
+          <button class="seg__btn" type="button" data-scope="all" aria-pressed="true">All</button>
+          <button class="seg__btn" type="button" data-scope="universal" aria-pressed="false">Universal</button>
+          <button class="seg__btn" type="button" data-scope="substrate" aria-pressed="false">Substrate</button>
+        </fieldset>
+        <input class="dict-search" id="dictSearch" type="search" placeholder="Filter terms..." aria-label="Filter dictionary terms">
+        <span class="num" id="dictCount" style="font-size: 0.75rem; color: var(--fg-faint);">39 terms</span>
+      </div>
+      <div class="win">
+        <div class="dict-list" id="dictList">
+          <noscript>
+            <div class="dict-row">
+              <div class="dict-row__slug">dictionary.json</div>
+              <div class="dict-row__def">Enable JavaScript to browse interactively, or open raw <a href="dictionary.json">dictionary.json</a>.</div>
+            </div>
+          </noscript>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap foot__inner">
+    <span>Copyright 2026 CradleZero. SDK headers are MIT licensed.</span>
+    <nav class="foot__links" aria-label="Footer links">
+      <a href="https://cradlezero.com" rel="noopener">cradlezero.com</a>
+      <a href="https://github.com/cradle-zero/sdk" rel="noopener">GitHub</a>
+      <a href="abi/v1.html">ABI v1</a>
+      <a href="dictionary.json">dictionary.json</a>
+      <a href="llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+<span class="sr-only" id="copyLiveRegion" aria-live="polite"></span>
+<script>
+(() => {
+  const root = document.documentElement;
+  const themeBtn = document.getElementById("themeToggle");
+  const iconSun = document.getElementById("iconSun");
+  const iconMoon = document.getElementById("iconMoon");
+
+  function currentTheme() {
+    return root.getAttribute("data-theme") === "light" ? "light" : "dark";
+  }
+
+  function syncThemeUI(theme) {
+    const isLight = theme === "light";
+    root.setAttribute("data-theme", theme);
+    if (themeBtn) themeBtn.setAttribute("aria-pressed", String(isLight));
+    if (iconSun) iconSun.toggleAttribute("hidden", isLight);
+    if (iconMoon) iconMoon.toggleAttribute("hidden", !isLight);
+  }
+
+  syncThemeUI(currentTheme());
+
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const next = currentTheme() === "light" ? "dark" : "light";
+      try { localStorage.setItem("cz-theme", next); } catch {}
+      syncThemeUI(next);
+    });
+  }
+
+  const copyLive = document.getElementById("copyLiveRegion");
+  for (const btn of document.querySelectorAll("[data-copy]")) {
+    btn.addEventListener("click", async () => {
+      const text = btn.getAttribute("data-copy") || "";
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        btn.classList.add("is-copied");
+        if (copyLive) copyLive.textContent = "Copied to clipboard";
+        window.setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove("is-copied");
+        }, 1500);
+      } catch {
+        btn.textContent = "Select";
+      }
+    });
+  }
+
+  const pulseLabel = document.getElementById("pulseLabel");
+  if (pulseLabel) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3000);
+    fetch("https://api.cradlezero.dev/v1/world", { method: "GET", mode: "cors", signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && (typeof data.tick === "number" || typeof data.tick === "string")) {
+          const tickNum = Number(data.tick);
+          const formatted = Number.isFinite(tickNum) ? tickNum.toLocaleString("en-US") : String(data.tick);
+          pulseLabel.textContent = `EPOCH 0 · TICK ${formatted}`;
+        }
+      })
+      .catch(() => {})
+      .finally(() => window.clearTimeout(timer));
+  }
+
+  const railLinks = Array.from(document.querySelectorAll(".rail__link[href^='#']"));
+  if (railLinks.length > 0 && "IntersectionObserver" in window) {
+    const map = new Map();
+    for (const link of railLinks) {
+      const target = document.getElementById(link.getAttribute("href").slice(1));
+      if (target) map.set(target, link);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            for (const l of railLinks) l.classList.remove("is-active");
+            const active = map.get(entry.target);
+            if (active) active.classList.add("is-active");
+          }
+        }
+      },
+      { rootMargin: "-18% 0px -68% 0px", threshold: 0 },
+    );
+    for (const el of map.keys()) io.observe(el);
+  }
+
+  const dictList = document.getElementById("dictList");
+  if (dictList) {
+    const searchInput = document.getElementById("dictSearch");
+    const countLabel = document.getElementById("dictCount");
+    const scopeBtns = Array.from(document.querySelectorAll("[data-scope]"));
+    let allTerms = [];
+    let activeScope = "all";
+
+    const esc = (s) =>
+      String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    const renderTerms = () => {
+      const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+      const filtered = allTerms.filter((t) => {
+        if (activeScope !== "all" && t.surface_scope !== activeScope) return false;
+        if (!q) return true;
+        return (
+          t.slug.toLowerCase().includes(q) ||
+          t.definition.toLowerCase().includes(q) ||
+          t.term_class.toLowerCase().includes(q)
+        );
+      });
+
+      if (countLabel) countLabel.textContent = `${filtered.length} of ${allTerms.length} terms`;
+
+      if (filtered.length === 0) {
+        dictList.innerHTML =
+          '<div class="dict-row"><div class="dict-row__slug">No matches</div><div class="dict-row__def">Try a broader keyword or switch scope to All.</div></div>';
+        return;
+      }
+
+      dictList.innerHTML = filtered
+        .map((t) => {
+          const scopeClass = t.surface_scope === "substrate" ? "dict-row__meta dict-row__meta--sub" : "dict-row__meta";
+          return `<div class="dict-row" id="term-${esc(t.slug)}"><div class="dict-row__term"><span class="dict-row__slug">${esc(t.slug)}</span><span class="${scopeClass}">${esc(t.surface_scope)} · ${esc(t.term_class)}</span></div><div class="dict-row__def">${esc(t.definition)}</div></div>`;
+        })
+        .join("");
+    }
+
+    for (const btn of scopeBtns) {
+      btn.addEventListener("click", () => {
+        activeScope = btn.getAttribute("data-scope") || "all";
+        for (const b of scopeBtns) b.setAttribute("aria-pressed", String(b === btn));
+        renderTerms();
+      });
+    }
+
+    if (searchInput) searchInput.addEventListener("input", renderTerms);
+
+    fetch("dictionary.json")
+      .then((res) => res.json())
+      .then((data) => {
+        allTerms = Array.isArray(data.terms) ? data.terms : [];
+        renderTerms();
+      })
+      .catch(() => {
+        dictList.innerHTML =
+          '<div class="dict-row"><div class="dict-row__slug">Load error</div><div class="dict-row__def">Open raw <a href="dictionary.json">dictionary.json</a> directly.</div></div>';
+      });
+  }
+})();
+</script>
 </body>
 </html>
