@@ -10,6 +10,27 @@ export {
   type WasmValueType,
 } from "./abi-v1.ts";
 export {
+  ABI_V2_ACTION_OPCODES,
+  ABI_V2_CELL_FIELDS,
+  ABI_V2_CELL_SCAN_RADIUS,
+  ABI_V2_EXPORTS,
+  ABI_V2_GAS_LIMIT_MAX,
+  ABI_V2_IMPORTS,
+  ABI_V2_MEMORY_PAGE_LIMIT,
+  ABI_V2_MODULE,
+  ABI_V2_MODULE_BYTE_LIMIT,
+  ABI_V2_RADAR_KINDS,
+  ABI_V2_RECOMMENDED_MEMORY_PAGES,
+  ABI_V2_ROYALTY_BPS_MAX,
+  ABI_V2_SCRATCHPAD_SLOTS,
+  ABI_V2_VERSION,
+  ABI_V2_VITAL_FIELDS,
+  type AbiV2ActionOpcode,
+  type AbiV2Import,
+  type AbiV2IndexEntry,
+  type AbiV2RadarKind,
+} from "./abi-v2.ts";
+export {
   BPS_WHOLE,
   CHUNK_SIZE_CELL,
   ELEMENTS,
@@ -17,13 +38,18 @@ export {
   MICROJOULES_PER_JOULE,
 } from "./constants.ts";
 export {
+  type AnyManifestResult,
   type ConstructGeometry,
   type ConstructManifestV1,
   GEOMETRY_HUE_INDEX_MAX,
   GEOMETRY_SHAPES,
   type GeometryShape,
   type ManifestResult,
+  type ReflexManifestResult,
+  type ReflexManifestV2,
   validateConstructManifest,
+  validateManifest,
+  validateReflexManifest,
 } from "./manifest.ts";
 export {
   ANONYMOUS_CALLSIGN,

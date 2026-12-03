@@ -1,0 +1,11 @@
+{
+  "protocol_version": 1,
+  "kind": "tick",
+  "tick": "48222",
+  "chunk_x": 0,
+  "chunk_y": 0,
+  "solar_output_uj": "981000",
+  "auton_count": 4,
+  "active_reflex_slug": "solar-forager",
+  "active_reflex_author_id": "kip"
+}

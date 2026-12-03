@@ -1,0 +1,9 @@
+{
+  "abi_version": 2,
+  "slug": "BadSlug",
+  "author_id": "BAD AUTHOR",
+  "gas_limit": 25001,
+  "royalty_bps": 1501,
+  "memory_page_limit": 3,
+  "geometry": { "shape": "rect", "width_cell": 1, "height_cell": 1, "hue_index": 0 }
+}

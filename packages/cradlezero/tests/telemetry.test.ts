@@ -20,6 +20,18 @@ describe("readFrame", () => {
     expect(readFrame(fixture("tick-unknown-field.json"))).toMatchObject({ tick: 48_221n });
   });
 
+  it("ignores optional reflex attribution fields on tick frames", () => {
+    expect(readFrame(fixture("tick-reflex-attribution.json"))).toEqual({
+      protocol_version: 1,
+      kind: "tick",
+      tick: 48_222n,
+      chunk_x: 0,
+      chunk_y: 0,
+      solar_output_uj: 981_000n,
+      auton_count: 4,
+    });
+  });
+
   it("returns null for unknown kinds and unreadable ticks", () => {
     expect(readFrame({ kind: "rumor", tick: "1" })).toBeNull();
     expect(readFrame({ kind: "tick", tick: 1.5, chunk_x: 0, chunk_y: 0 })).toBeNull();

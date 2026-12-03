@@ -7,9 +7,10 @@
 ## Interfaces
 
 - [Construct ABI v1](abi/v1.html): imports from module `cz_v1`, the `cz_tick` export, memory and gas limits.
+- [Reflex ABI v2](abi/v2.html): 5 imports from module `cz_v2`, host-persisted `[i64; 8]` scratchpad, `cz_decide() -> i64` bit-packed opcodes, memory and gas limits, and Manifest v2.
 - [Public dictionary](dictionary.json): substrate-safe terms and their definitions.
-- [Full text](llms-full.txt): the ABI, manifest format, and telemetry frames in one file.
-- npm package `cradlezero`: constants, `validateConstructManifest()`, and `cradlezero/telemetry`.
+- [Full text](llms-full.txt): the ABI v1 and v2 specifications, manifest formats, and telemetry frames in one file.
+- npm package `cradlezero`: constants, `validateConstructManifest()`, `validateReflexManifest()`, `validateManifest()`, and `cradlezero/telemetry`.
 
 ## Units
 

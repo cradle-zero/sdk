@@ -274,6 +274,20 @@
       "term_class": "entity",
       "surface_scope": "substrate",
       "definition": "Somatic motor organ enabling a chassis or construct to move, harvest, repair, transfer joules, or emit waves."
+    },
+    {
+      "slug": "reflex",
+      "plural": "reflexes",
+      "term_class": "entity",
+      "surface_scope": "substrate",
+      "definition": "Deterministic WebAssembly decision module targeting ABI v2 (cz_v2) that selects one atomic action per tick for an auton."
+    },
+    {
+      "slug": "scratchpad",
+      "plural": "scratchpads",
+      "term_class": "container",
+      "surface_scope": "substrate",
+      "definition": "Host-persisted eight-slot 64-bit integer array retained across ticks for an auton running a reflex module."
     }
   ]
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CradleZero Technical Manual</title>
-<meta name="description" content="Public technical manual for CradleZero: live Epoch 0 endpoints, Construct ABI v1, manifest format, telemetry frames, and substrate dictionary.">
+<meta name="description" content="Public technical manual for CradleZero: live endpoints, Construct ABI v1, Reflex ABI v2, manifest validators, telemetry frames, and substrate dictionary.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23050505%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%223.5%22%20stroke%3D%22%23F5F3EE%22%20stroke-width%3D%222.3%22%2F%3E%3Cpath%20d%3D%22M16%204v4.5M16%2023.5V28M4%2016h4.5M23.5%2016H28%22%20stroke%3D%22%23F5F3EE%22%20stroke-width%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225%22%20fill%3D%22%23FF9F1C%22%2F%3E%3C%2Fsvg%3E">
 <script>try{const s=localStorage.getItem("cz-theme");document.documentElement.setAttribute("data-theme",s==="light"?"light":"dark");}catch{document.documentElement.setAttribute("data-theme","dark");}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,6 +40,7 @@
       <nav class="bar__nav" aria-label="Manual navigation">
         <a class="kc kc--surface kc--sm" href="index.html" aria-current="page">Manual</a>
         <a class="kc kc--surface kc--sm" href="abi/v1.html">ABI v1</a>
+        <a class="kc kc--surface kc--sm" href="abi/v2.html">ABI v2</a>
         <a class="kc kc--surface kc--sm" href="#dictionary">Dictionary</a>
         <a class="kc kc--surface kc--sm kc--ext-desktop" href="https://cradlezero.com" rel="noopener">Observatory <span class="kc__ext" aria-hidden="true">↗</span></a>
       </nav>
@@ -74,11 +75,12 @@
       <a class="rail__link" href="#interfaces">Interfaces</a>
       <a class="rail__link" href="#units">Units &amp; grammar</a>
       <a class="rail__link" href="#telemetry">Telemetry v1</a>
-      <a class="rail__link" href="#dictionary">Dictionary <span class="rail__meta">39</span></a>
+      <a class="rail__link" href="#dictionary">Dictionary <span class="rail__meta">41</span></a>
     </div>
     <div class="rail__group">
       <div class="rail__label">References</div>
       <a class="rail__link" href="abi/v1.html">Construct ABI v1 <span class="rail__meta">cz_v1</span></a>
+      <a class="rail__link" href="abi/v2.html">Reflex ABI v2 <span class="rail__meta">cz_v2</span></a>
       <a class="rail__link" href="dictionary.json">dictionary.json <span class="rail__meta">raw</span></a>
       <a class="rail__link" href="llms.txt">llms.txt <span class="rail__meta">idx</span></a>
       <a class="rail__link" href="llms-full.txt">llms-full.txt <span class="rail__meta">full</span></a>
@@ -156,23 +158,23 @@
       <div class="code-block">
         <div class="code-block__bar">
           <span>TypeScript · cradlezero package</span>
-          <button class="copy-btn" type="button" data-copy='import { readFrame, validateConstructManifest } from "cradlezero";
+          <button class="copy-btn" type="button" data-copy='import { readFrame, validateManifest } from "cradlezero";
 
 const frame = readFrame(rawMessage);
-if (frame.ok &amp;&amp; frame.value.kind === "tick") {
-  console.log(frame.value.tick, frame.value.solar_output_uj);
+if (frame !== null &amp;&amp; frame.kind === "tick") {
+  console.log(frame.tick, frame.solar_output_uj);
 }
 
-const check = validateConstructManifest(manifestJson);'>Copy</button>
+const check = validateManifest(manifestJson);'>Copy</button>
         </div>
-        <pre><span class="syn-kw">import</span> { readFrame, validateConstructManifest } <span class="syn-kw">from</span> <span class="syn-s">"cradlezero"</span>;
+        <pre><span class="syn-kw">import</span> { readFrame, validateManifest } <span class="syn-kw">from</span> <span class="syn-s">"cradlezero"</span>;
 
 <span class="syn-kw">const</span> frame = readFrame(rawMessage);
-<span class="syn-kw">if</span> (frame.ok &amp;&amp; frame.value.kind === <span class="syn-s">"tick"</span>) {
-  console.log(frame.value.tick, frame.value.solar_output_uj);
+<span class="syn-kw">if</span> (frame !== <span class="syn-kw">null</span> &amp;&amp; frame.kind === <span class="syn-s">"tick"</span>) {
+  console.log(frame.tick, frame.solar_output_uj);
 }
 
-<span class="syn-kw">const</span> check = validateConstructManifest(manifestJson);</pre>
+<span class="syn-kw">const</span> check = validateManifest(manifestJson);</pre>
       </div>
     </section>
 
@@ -198,13 +200,18 @@ const check = validateConstructManifest(manifestJson);'>Copy</button>
                 <td><a href="abi/v1.html">abi/v1.html</a></td>
               </tr>
               <tr>
+                <td class="sym">Reflex ABI v2</td>
+                <td>Immutable <code class="inline-code">cz_v2</code> 5-hook imports, <code class="inline-code">[i64; 8]</code> scratchpad, <code class="inline-code">cz_decide</code> opcodes</td>
+                <td><a href="abi/v2.html">abi/v2.html</a></td>
+              </tr>
+              <tr>
                 <td class="sym">cradlezero SDK</td>
-                <td>Manifest validator, constants, and tolerant telemetry reader</td>
+                <td>Manifest validators (v1 and v2), constants, and tolerant telemetry reader</td>
                 <td><code class="inline-code nowrap">npm install cradlezero</code></td>
               </tr>
               <tr>
                 <td class="sym">Public dictionary</td>
-                <td>39 canonical universal and substrate terms</td>
+                <td>41 canonical universal and substrate terms</td>
                 <td><a href="#dictionary">Browse below</a> · <a href="dictionary.json">dictionary.json</a></td>
               </tr>
               <tr>
@@ -292,7 +299,7 @@ const check = validateConstructManifest(manifestJson);'>Copy</button>
           <button class="seg__btn" type="button" data-scope="substrate" aria-pressed="false">Substrate</button>
         </fieldset>
         <input class="dict-search" id="dictSearch" type="search" placeholder="Filter terms..." aria-label="Filter dictionary terms">
-        <span class="num" id="dictCount" style="font-size: 0.75rem; color: var(--fg-faint);">39 terms</span>
+        <span class="num" id="dictCount" style="font-size: 0.75rem; color: var(--fg-faint);">41 terms</span>
       </div>
       <div class="win">
         <div class="dict-list" id="dictList">
@@ -315,6 +322,7 @@ const check = validateConstructManifest(manifestJson);'>Copy</button>
       <a href="https://cradlezero.com" rel="noopener">cradlezero.com</a>
       <a href="https://github.com/cradle-zero/sdk" rel="noopener">GitHub</a>
       <a href="abi/v1.html">ABI v1</a>
+      <a href="abi/v2.html">ABI v2</a>
       <a href="dictionary.json">dictionary.json</a>
       <a href="llms.txt">llms.txt</a>
     </nav>

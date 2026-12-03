@@ -1,12 +1,12 @@
 # cradlezero
 
-Public headers for CradleZero: constants, the Construct ABI v1, the Construct manifest validator, and the telemetry frame reader. Zero runtime dependencies.
+Public headers for CradleZero: constants, Construct ABI v1 (`cz_v1`), Reflex ABI v2 (`cz_v2`), manifest validators (`validateConstructManifest`, `validateReflexManifest`, `validateManifest`), and the telemetry frame reader. Zero runtime dependencies.
 
 ```ts
-import { CHUNK_SIZE_CELL, validateConstructManifest } from "cradlezero";
+import { CHUNK_SIZE_CELL, validateManifest } from "cradlezero";
 import { readFrame } from "cradlezero/telemetry";
 
-const result = validateConstructManifest(json);
+const result = validateManifest(json);
 if (!result.ok) console.error(result.issues);
 ```
 
