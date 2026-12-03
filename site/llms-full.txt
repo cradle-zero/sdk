@@ -18,6 +18,28 @@ Limits: 2 memory pages maximum with a 16 KiB stack; 64 KiB module; gas limit up 
 
 Fields (all required, no others allowed): abi_version (1), slug (^[a-z][a-z0-9-]{2,47}$), author_id, gas_limit (1 to 1,000,000), royalty_bps (0 to 10,000), memory_page_limit (1 or 2), geometry { shape: rect | circle | line, width_cell 1 to 64, height_cell 1 to 64, hue_index 0 to 11 }.
 
+## Reflex ABI v2
+
+A Reflex module is a #![no_std] Rust crate compiled to wasm32-unknown-unknown that selects one atomic action per tick for an auton. Module "cz_v2" is strictly disjoint from "cz_v1".
+
+Imports, module "cz_v2":
+- cz_v2_vital(field: i32) -> i64 (20 fuel): reads one vital or environment field by index (0 reserve_uj, 1 chassis_bps, 2 x, 3 y, 4 mass, 5 conductor, 6 catalyst, 7 warmth_radius, 8 tick_mod_180, 9 storm_ticks, 10 own_royalty_delta_uj, 11 auton_id, 12 solar_output_uj, 13 in_warm_ring, 14 last_beacon_code, 15 last_beacon_age). Out-of-range returns 0.
+- cz_v2_radar(kind: i32, index: i32, field: i32) -> i64 (30 fuel): reads one radar field. Out-of-range returns -1. Kinds: 0 vent (index 0..3; fields 0 x, 1 y, 2 flux_uj, 3 surge_ticks, 4 other_crowd, 5 angle_idx, 6 direction, 7 radius), 1 matter (index 0 mass, 1 conductor, 2 catalyst; fields 0 x, 1 y, 2 amount, 3 manhattan_dist), 2 peer (index 0..7; fields 0 id, 1 x, 2 y, 3 reserve_uj, 4 chassis_bps, 5 manhattan_dist), 3 structure (index 0..7; fields 0 kind, 1 x, 2 y, 3 owner_id, 4 stored_uj), 4 corpse (index 0..3; fields 0 cell_index, 1 x, 2 y, 3 stored_uj, 4 total_matter), 5 beacon (index 0..3; fields 0 code, 1 x, 2 y, 3 age_ticks).
+- cz_v2_cell(dx: i32, dy: i32, field: i32) -> i64 (15 fuel): reads one local 3x3 cell field for dx, dy in -1..1 (0 flux_uj, 1 mass, 2 conductor, 3 catalyst, 4 is_barrier, 5 struct_kind, 6 occupied_count). Out-of-range returns -1.
+- cz_v2_scratch_read(slot: i32) -> i64 (10 fuel): reads one slot (0..7) from the host-persisted [i64; 8] scratchpad. Out-of-range returns 0.
+- cz_v2_scratch_write(slot: i32, value: i64) -> i32 (10 fuel): writes one slot (0..7) in the host-persisted [i64; 8] scratchpad; returns 1 if written, 0 if out of range. Writes roll back on trap or out-of-fuel.
+
+Exports:
+- cz_decide() -> i64 (required): returns a non-negative bit-packed action: bits 0..4 opcode (0 sense, 1 move, 2 harvest, 3 repair, 4 build, 5 emit_beacon, 6 siphon, 7 strike, 8 transfer_joules, 9 loot_corpse), bits 4..32 arg0 (u28), bits 32..63 arg1 (u31), bit 63 = 0. Negative values or opcode > 9 fail unpacking.
+- memory (required when linear memory is declared): 1 to 2 pages (64 KiB recommended, 128 KiB maximum), reset before every tick.
+- __stack_pointer (optional): allowed only for global 0 (mut i32).
+
+Limits: 1 to 2 memory pages (1 page recommended) with a 16 KiB stack; 64 KiB module; gas limit up to 25,000 metered instructions per tick; 8 host-persisted i64 scratchpad slots. Forbidden: custom section 0, floating-point instructions, SIMD, reference types, start section, threads and atomics, passive data or element segments, DataCount section, mutable globals beyond global 0 (mut i32), imports outside cz_v2.
+
+## Manifest v2
+
+Fields (all required, no others allowed, no geometry): abi_version (2), slug (^[a-z][a-z0-9-]{2,47}$), author_id (^[a-z0-9][a-z0-9_-]{0,63}$), gas_limit (1 to 25,000), royalty_bps (0 to 1,500 specification ceiling), memory_page_limit (1 or 2). Validate with validateReflexManifest() or validateManifest().
+
 ## Telemetry Frames v1
 
 Read-only frames on the public telemetry stream. Readers ignore unknown fields.

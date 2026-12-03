@@ -21,6 +21,60 @@ export declare const ABI_V1_GAS_LIMIT_MAX = 1000000;
 /** Largest compiled module size accepted, in bytes. */
 export declare const ABI_V1_MODULE_BYTE_LIMIT = 65536;
 
+// abi-v2.d.ts
+import type { AbiFunction } from "./abi-v1.ts";
+/** Reflex Cortex ABI version 2. Published versions never change; new capabilities go in a new version. */
+export declare const ABI_V2_VERSION = 2;
+/** WebAssembly import module name for every v2 host call. Disjoint from `cz_v1`. */
+export declare const ABI_V2_MODULE = "cz_v2";
+export interface AbiV2Import extends AbiFunction {
+    readonly fuel_cost: number;
+}
+export interface AbiV2IndexEntry {
+    readonly index: number;
+    readonly name: string;
+    readonly summary: string;
+}
+export interface AbiV2RadarKind {
+    readonly kind: number;
+    readonly name: string;
+    readonly max_items: number;
+    readonly fields: readonly AbiV2IndexEntry[];
+}
+export interface AbiV2ActionOpcode {
+    readonly opcode: number;
+    readonly name: string;
+    readonly arg0: string;
+    readonly arg1: string;
+    readonly summary: string;
+}
+/** Host calls a v2 Reflex module may import from `cz_v2`. */
+export declare const ABI_V2_IMPORTS: readonly AbiV2Import[];
+/** Functions every v2 Reflex module must export. */
+export declare const ABI_V2_EXPORTS: readonly AbiFunction[];
+/** Linear memory ceiling for a v2 Reflex module, in 64 KiB pages. */
+export declare const ABI_V2_MEMORY_PAGE_LIMIT = 2;
+/** Recommended linear memory page count for a v2 Reflex module, in 64 KiB pages. */
+export declare const ABI_V2_RECOMMENDED_MEMORY_PAGES = 1;
+/** Largest compiled module size accepted for v2, in bytes. */
+export declare const ABI_V2_MODULE_BYTE_LIMIT = 65536;
+/** Largest gas limit a v2 manifest may declare, in metered instructions per tick. */
+export declare const ABI_V2_GAS_LIMIT_MAX = 25000;
+/** Specification ceiling for royalty_bps in a v2 manifest (15 percent). */
+export declare const ABI_V2_ROYALTY_BPS_MAX = 1500;
+/** Number of host-persisted i64 scratchpad slots per auton. */
+export declare const ABI_V2_SCRATCHPAD_SLOTS = 8;
+/** Local cell scan half-width for `cz_v2_cell` (`dx` and `dy` in -1 to 1, 3x3 neighborhood). */
+export declare const ABI_V2_CELL_SCAN_RADIUS = 1;
+/** Vital field indices accepted by `cz_v2_vital(field)`. */
+export declare const ABI_V2_VITAL_FIELDS: readonly AbiV2IndexEntry[];
+/** Radar kinds and per-kind field indices accepted by `cz_v2_radar(kind, index, field)`. */
+export declare const ABI_V2_RADAR_KINDS: readonly AbiV2RadarKind[];
+/** Local 3x3 cell field indices accepted by `cz_v2_cell(dx, dy, field)`. */
+export declare const ABI_V2_CELL_FIELDS: readonly AbiV2IndexEntry[];
+/** Bit-packed `cz_decide() -> i64` action opcodes (bits 0..4 opcode, bits 4..32 arg0, bits 32..63 arg1). */
+export declare const ABI_V2_ACTION_OPCODES: readonly AbiV2ActionOpcode[];
+
 // constants.d.ts
 /** Cells along one edge of a chunk. */
 export declare const CHUNK_SIZE_CELL = 64;
@@ -42,8 +96,9 @@ export declare function readDecimal(value: unknown): bigint | null;
 
 // index.d.ts
 export { ABI_V1_EXPORTS, ABI_V1_GAS_LIMIT_MAX, ABI_V1_IMPORTS, ABI_V1_MEMORY_PAGE_LIMIT, ABI_V1_MODULE, ABI_V1_MODULE_BYTE_LIMIT, ABI_V1_VERSION, type AbiFunction, type WasmValueType, } from "./abi-v1.ts";
+export { ABI_V2_ACTION_OPCODES, ABI_V2_CELL_FIELDS, ABI_V2_CELL_SCAN_RADIUS, ABI_V2_EXPORTS, ABI_V2_GAS_LIMIT_MAX, ABI_V2_IMPORTS, ABI_V2_MEMORY_PAGE_LIMIT, ABI_V2_MODULE, ABI_V2_MODULE_BYTE_LIMIT, ABI_V2_RADAR_KINDS, ABI_V2_RECOMMENDED_MEMORY_PAGES, ABI_V2_ROYALTY_BPS_MAX, ABI_V2_SCRATCHPAD_SLOTS, ABI_V2_VERSION, ABI_V2_VITAL_FIELDS, type AbiV2ActionOpcode, type AbiV2Import, type AbiV2IndexEntry, type AbiV2RadarKind, } from "./abi-v2.ts";
 export { BPS_WHOLE, CHUNK_SIZE_CELL, ELEMENTS, type Element, MICROJOULES_PER_JOULE, } from "./constants.ts";
-export { type ConstructGeometry, type ConstructManifestV1, GEOMETRY_HUE_INDEX_MAX, GEOMETRY_SHAPES, type GeometryShape, type ManifestResult, validateConstructManifest, } from "./manifest.ts";
+export { type AnyManifestResult, type ConstructGeometry, type ConstructManifestV1, GEOMETRY_HUE_INDEX_MAX, GEOMETRY_SHAPES, type GeometryShape, type ManifestResult, type ReflexManifestResult, type ReflexManifestV2, validateConstructManifest, validateManifest, validateReflexManifest, } from "./manifest.ts";
 export { ANONYMOUS_CALLSIGN, type Frame, type HelloFrame, IGNITION_PHENOMENA, IGNITION_SOURCES, type IgnitionFrame, type IgnitionPhenomenon, type IgnitionSource, PROTOCOL_VERSION, readFrame, type TickFrame, writeFrame, } from "./telemetry.ts";
 
 // manifest.d.ts
@@ -78,6 +133,31 @@ export type ManifestResult = {
  * Supports abi_version 1; later versions are reported as unsupported by this release.
  */
 export declare function validateConstructManifest(input: unknown): ManifestResult;
+export interface ReflexManifestV2 {
+    readonly abi_version: 2;
+    readonly slug: string;
+    readonly author_id: string;
+    readonly gas_limit: number;
+    readonly royalty_bps: number;
+    readonly memory_page_limit: number;
+}
+export type ReflexManifestResult = {
+    readonly ok: true;
+    readonly manifest: ReflexManifestV2;
+} | {
+    readonly ok: false;
+    readonly issues: readonly string[];
+};
+export type AnyManifestResult = ManifestResult | ReflexManifestResult;
+/**
+ * Validates an ABI v2 Reflex manifest. Manifests are authored input, so unknown fields
+ * (including `geometry`) are rejected.
+ */
+export declare function validateReflexManifest(input: unknown): ReflexManifestResult;
+/**
+ * Validates either a v1 Construct manifest or a v2 Reflex manifest, dispatching on `abi_version`.
+ */
+export declare function validateManifest(input: unknown): AnyManifestResult;
 
 // telemetry.d.ts
 /** Current public telemetry protocol version. */

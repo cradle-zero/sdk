@@ -1,4 +1,10 @@
 import { ABI_V1_GAS_LIMIT_MAX, ABI_V1_MEMORY_PAGE_LIMIT, ABI_V1_VERSION } from "./abi-v1.ts";
+import {
+  ABI_V2_GAS_LIMIT_MAX,
+  ABI_V2_MEMORY_PAGE_LIMIT,
+  ABI_V2_ROYALTY_BPS_MAX,
+  ABI_V2_VERSION,
+} from "./abi-v2.ts";
 import { BPS_WHOLE, CHUNK_SIZE_CELL } from "./constants.ts";
 import { isIntegerIn, isPlain } from "./guard.ts";
 
@@ -119,4 +125,85 @@ export function validateConstructManifest(input: unknown): ManifestResult {
       geometry,
     },
   };
+}
+
+export interface ReflexManifestV2 {
+  readonly abi_version: 2;
+  readonly slug: string;
+  readonly author_id: string;
+  readonly gas_limit: number;
+  readonly royalty_bps: number;
+  readonly memory_page_limit: number;
+}
+
+export type ReflexManifestResult =
+  | { readonly ok: true; readonly manifest: ReflexManifestV2 }
+  | { readonly ok: false; readonly issues: readonly string[] };
+
+export type AnyManifestResult = ManifestResult | ReflexManifestResult;
+
+const REFLEX_MANIFEST_KEYS = new Set([
+  "abi_version",
+  "slug",
+  "author_id",
+  "gas_limit",
+  "royalty_bps",
+  "memory_page_limit",
+]);
+
+/**
+ * Validates an ABI v2 Reflex manifest. Manifests are authored input, so unknown fields
+ * (including `geometry`) are rejected.
+ */
+export function validateReflexManifest(input: unknown): ReflexManifestResult {
+  const issues: string[] = [];
+  if (!isPlain(input)) return { ok: false, issues: ["manifest must be a JSON object"] };
+
+  if (input.abi_version !== ABI_V2_VERSION) {
+    const found = JSON.stringify(input.abi_version ?? null);
+    return { ok: false, issues: [`abi_version ${found} is not supported (expected 2)`] };
+  }
+  for (const key of Object.keys(input)) {
+    if (!REFLEX_MANIFEST_KEYS.has(key)) issues.push(`${key} is not a v2 field`);
+  }
+  const { slug, author_id, gas_limit, royalty_bps, memory_page_limit } = input;
+  if (typeof slug !== "string" || !SLUG.test(slug)) {
+    issues.push("slug must match ^[a-z][a-z0-9-]{2,47}$");
+  }
+  if (typeof author_id !== "string" || !AUTHOR_ID.test(author_id)) {
+    issues.push("author_id must match ^[a-z0-9][a-z0-9_-]{0,63}$");
+  }
+  if (!isIntegerIn(gas_limit, 1, ABI_V2_GAS_LIMIT_MAX)) {
+    issues.push(`gas_limit must be an integer from 1 to ${ABI_V2_GAS_LIMIT_MAX}`);
+  }
+  if (!isIntegerIn(royalty_bps, 0, ABI_V2_ROYALTY_BPS_MAX)) {
+    issues.push(`royalty_bps must be an integer from 0 to ${ABI_V2_ROYALTY_BPS_MAX}`);
+  }
+  if (!isIntegerIn(memory_page_limit, 1, ABI_V2_MEMORY_PAGE_LIMIT)) {
+    issues.push(`memory_page_limit must be an integer from 1 to ${ABI_V2_MEMORY_PAGE_LIMIT}`);
+  }
+  if (issues.length > 0) return { ok: false, issues };
+
+  return {
+    ok: true,
+    manifest: {
+      abi_version: 2,
+      slug: slug as string,
+      author_id: author_id as string,
+      gas_limit: gas_limit as number,
+      royalty_bps: royalty_bps as number,
+      memory_page_limit: memory_page_limit as number,
+    },
+  };
+}
+
+/**
+ * Validates either a v1 Construct manifest or a v2 Reflex manifest, dispatching on `abi_version`.
+ */
+export function validateManifest(input: unknown): AnyManifestResult {
+  if (!isPlain(input)) return { ok: false, issues: ["manifest must be a JSON object"] };
+  if (input.abi_version === ABI_V1_VERSION) return validateConstructManifest(input);
+  if (input.abi_version === ABI_V2_VERSION) return validateReflexManifest(input);
+  const found = JSON.stringify(input.abi_version ?? null);
+  return { ok: false, issues: [`abi_version ${found} is not supported (expected 1 or 2)`] };
 }

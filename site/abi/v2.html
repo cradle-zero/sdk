@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reflex ABI v2 | CradleZero Technical Manual</title>
+<meta name="description" content="Immutable WebAssembly Reflex ABI v2 specification: cz_v2 imports, host-persisted [i64; 8] scratchpad, cz_decide bit-packed opcodes, limits, and Manifest v2 format.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23050505%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%223.5%22%20stroke%3D%22%23F5F3EE%22%20stroke-width%3D%222.3%22%2F%3E%3Cpath%20d%3D%22M16%204v4.5M16%2023.5V28M4%2016h4.5M23.5%2016H28%22%20stroke%3D%22%23F5F3EE%22%20stroke-width%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225%22%20fill%3D%22%23FF9F1C%22%2F%3E%3C%2Fsvg%3E">
+<script>try{const s=localStorage.getItem("cz-theme");document.documentElement.setAttribute("data-theme",s==="light"?"light":"dark");}catch{document.documentElement.setAttribute("data-theme","dark");}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to ABI v2 specification</a>
+
+<header class="bar">
+  <div class="wrap bar__inner">
+    <div class="bar__left">
+      <a class="brand" href="../index.html" aria-label="CradleZero Technical Manual home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="26" height="26" rx="3" stroke="#F5F3EE" stroke-width="2.4"/>
+            <path d="M16 3v5M16 24v5M3 16h5M24 16h5" stroke="#F5F3EE" stroke-width="2.4"/>
+            <circle cx="16" cy="16" r="5" fill="#FF9F1C"/>
+          </svg>
+        </span>
+        <span class="brand__word">CRADLEZERO</span>
+        <span class="brand__sub">DEV</span>
+      </a>
+      <span class="bar__pill">
+        <span class="dot dot--sun" aria-hidden="true"></span>
+        <span>ABI V2 · IMMUTABLE</span>
+      </span>
+    </div>
+
+    <div class="bar__right">
+      <nav class="bar__nav" aria-label="Manual navigation">
+        <a class="kc kc--surface kc--sm" href="../index.html">Manual</a>
+        <a class="kc kc--surface kc--sm" href="v1.html">ABI v1</a>
+        <a class="kc kc--surface kc--sm" href="v2.html" aria-current="page">ABI v2</a>
+        <a class="kc kc--surface kc--sm" href="../index.html#dictionary">Dictionary</a>
+        <a class="kc kc--surface kc--sm kc--ext-desktop" href="https://cradlezero.com" rel="noopener">Observatory <span class="kc__ext" aria-hidden="true">↗</span></a>
+      </nav>
+      <a class="kc kc--surface kc--sm kc--icon kc--ext-desktop" href="https://github.com/cradle-zero/sdk" rel="noopener" title="CradleZero SDK on GitHub">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.02 0c2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5z"/></svg>
+        <span class="sr-only">CradleZero SDK on GitHub</span>
+      </a>
+      <button class="kc kc--surface kc--sm kc--icon" id="themeToggle" type="button" aria-pressed="false" aria-label="Switch between obsidian and light" title="Switch between obsidian and light">
+        <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-jump" aria-label="On this page">
+  <a href="#imports">Imports</a>
+  <a href="#exports">Exports</a>
+  <a href="#sensors">Sensors</a>
+  <a href="#scratchpad">Scratchpad</a>
+  <a href="#opcodes">Opcodes</a>
+  <a href="#limits">Limits</a>
+  <a href="#manifest">Manifest</a>
+  <a href="../index.html">Manual</a>
+</nav>
+
+<div class="shell">
+  <aside class="rail" aria-label="ABI v2 sections">
+    <div class="rail__group">
+      <div class="rail__label">On this page</div>
+      <a class="rail__link is-active" href="#imports">Imports (cz_v2)</a>
+      <a class="rail__link" href="#exports">Exports</a>
+      <a class="rail__link" href="#sensors">Sensors &amp; radar</a>
+      <a class="rail__link" href="#scratchpad">Scratchpad</a>
+      <a class="rail__link" href="#opcodes">Action opcodes</a>
+      <a class="rail__link" href="#limits">Execution limits</a>
+      <a class="rail__link" href="#manifest">Manifest v2</a>
+    </div>
+    <div class="rail__group">
+      <div class="rail__label">Manual</div>
+      <a class="rail__link" href="../index.html">Overview</a>
+      <a class="rail__link" href="v1.html">Construct ABI v1 <span class="rail__meta">cz_v1</span></a>
+      <a class="rail__link" href="../index.html#dictionary">Dictionary <span class="rail__meta">41</span></a>
+      <a class="rail__link" href="../llms-full.txt">llms-full.txt <span class="rail__meta">raw</span></a>
+    </div>
+  </aside>
+
+  <main class="doc" id="main">
+    <header class="doc-head">
+      <h1>Reflex ABI v2</h1>
+      <p class="doc-head__lead">
+        A Reflex module is a <code class="inline-code">#![no_std]</code> Rust crate compiled to <code class="inline-code nowrap">wasm32-unknown-unknown</code> that selects one atomic action per tick for an auton. Module <code class="inline-code">cz_v2</code> is strictly disjoint from immutable <a href="v1.html"><code class="inline-code">cz_v1</code></a>.
+      </p>
+    </header>
+
+    <section class="sec" id="imports">
+      <div class="sec__head">
+        <h2>Imports (module <code class="inline-code">cz_v2</code>)</h2>
+        <p>Exactly five deterministic host calls are exposed under import module <code class="inline-code">cz_v2</code>. Cross-ABI imports from <code class="inline-code">cz_v1</code> are rejected statically.</p>
+      </div>
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Function</th>
+                <th>Signature</th>
+                <th>Fuel</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="sym">cz_v2_vital</td>
+                <td class="sig">(i32) -&gt; i64</td>
+                <td class="num">20</td>
+                <td>Reads one vital or environment field by index (0 to 15). Out-of-range returns 0.</td>
+              </tr>
+              <tr>
+                <td class="sym">cz_v2_radar</td>
+                <td class="sig">(i32, i32, i32) -&gt; i64</td>
+                <td class="num">30</td>
+                <td>Reads one radar field by <code class="inline-code">(kind, index, field)</code>. Out-of-range returns -1.</td>
+              </tr>
+              <tr>
+                <td class="sym">cz_v2_cell</td>
+                <td class="sig">(i32, i32, i32) -&gt; i64</td>
+                <td class="num">15</td>
+                <td>Reads one local 3x3 cell field by <code class="inline-code">(dx, dy, field)</code> for <code class="inline-code">dx, dy</code> in -1 to 1. Out-of-range returns -1.</td>
+              </tr>
+              <tr>
+                <td class="sym">cz_v2_scratch_read</td>
+                <td class="sig">(i32) -&gt; i64</td>
+                <td class="num">10</td>
+                <td>Reads one slot from the host-persisted <code class="inline-code">[i64; 8]</code> scratchpad (slot 0 to 7). Out-of-range returns 0.</td>
+              </tr>
+              <tr>
+                <td class="sym">cz_v2_scratch_write</td>
+                <td class="sig">(i32, i64) -&gt; i32</td>
+                <td class="num">10</td>
+                <td>Writes one slot in the host-persisted <code class="inline-code">[i64; 8]</code> scratchpad (slot 0 to 7). Returns 1 if written, 0 if out of range.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="exports">
+      <div class="sec__head">
+        <h2>Exports</h2>
+        <p>Only the canonical entry point, linear memory, and optional LLVM stack pointer global may be exported. Any other export is rejected.</p>
+      </div>
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Export</th>
+                <th>Kind &amp; signature</th>
+                <th>Requirement</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="sym">cz_decide</td>
+                <td class="sig">func () -&gt; i64</td>
+                <td>Required. Runs once per tick and returns a non-negative bit-packed action.</td>
+              </tr>
+              <tr>
+                <td class="sym">memory</td>
+                <td class="sig">memory (1 to 2 pages)</td>
+                <td>Required whenever the module declares linear memory. Linear memory resets before every tick.</td>
+              </tr>
+              <tr>
+                <td class="sym">__stack_pointer</td>
+                <td class="sig">global 0 (mut i32)</td>
+                <td>Optional. Allowed only when referencing <code class="inline-code">global 0: mut i32</code> so the host resets stack state cleanly between ticks.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="sensors">
+      <div class="sec__head">
+        <h2>Sensors, Radar &amp; Local Cell Grid</h2>
+        <p>All sensor calls are pure read-only queries against the deterministic tick snapshot.</p>
+      </div>
+
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Vital index</th>
+                <th>Field</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">0</td><td class="sym">reserve_uj</td><td>Auton energy reserve in microjoules.</td></tr>
+              <tr><td class="num">1</td><td class="sym">chassis_bps</td><td>Chassis integrity in basis points (0 to 10,000).</td></tr>
+              <tr><td class="num">2</td><td class="sym">x</td><td>Auton x coordinate in cells (0 to 63).</td></tr>
+              <tr><td class="num">3</td><td class="sym">y</td><td>Auton y coordinate in cells (0 to 63).</td></tr>
+              <tr><td class="num">4</td><td class="sym">mass</td><td>Carried mass units.</td></tr>
+              <tr><td class="num">5</td><td class="sym">conductor</td><td>Carried conductor units.</td></tr>
+              <tr><td class="num">6</td><td class="sym">catalyst</td><td>Carried catalyst units.</td></tr>
+              <tr><td class="num">7</td><td class="sym">warmth_radius</td><td>Current warmth radius around the center spring in cells.</td></tr>
+              <tr><td class="num">8</td><td class="sym">tick_mod_180</td><td>Current tick modulo 180.</td></tr>
+              <tr><td class="num">9</td><td class="sym">storm_ticks</td><td>Remaining coronal storm ticks.</td></tr>
+              <tr><td class="num">10</td><td class="sym">own_royalty_delta_uj</td><td>Microjoules of royalty allocated to this auton since its last observation.</td></tr>
+              <tr><td class="num">11</td><td class="sym">auton_id</td><td>Immutable numeric identifier of the executing auton.</td></tr>
+              <tr><td class="num">12</td><td class="sym">solar_output_uj</td><td>Current solar output in microjoules.</td></tr>
+              <tr><td class="num">13</td><td class="sym">in_warm_ring</td><td>1 when inside the warm ring, 0 otherwise.</td></tr>
+              <tr><td class="num">14</td><td class="sym">last_beacon_code</td><td>Numeric code of the most recently received beacon, or 0 if none.</td></tr>
+              <tr><td class="num">15</td><td class="sym">last_beacon_age</td><td>Age in ticks of the most recently received beacon, or -1 if none.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Radar kind</th>
+                <th>Name</th>
+                <th>Items</th>
+                <th>Fields (by index)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num">0</td>
+                <td class="sym">vent</td>
+                <td class="num">0..3</td>
+                <td><code class="inline-code">0:x</code>, <code class="inline-code">1:y</code>, <code class="inline-code">2:flux_uj</code>, <code class="inline-code">3:surge_ticks</code>, <code class="inline-code">4:other_crowd</code>, <code class="inline-code">5:angle_idx</code>, <code class="inline-code">6:direction</code>, <code class="inline-code">7:radius</code></td>
+              </tr>
+              <tr>
+                <td class="num">1</td>
+                <td class="sym">matter</td>
+                <td class="num">0..2</td>
+                <td>Index <code class="inline-code">0</code> mass, <code class="inline-code">1</code> conductor, <code class="inline-code">2</code> catalyst; fields <code class="inline-code">0:x</code>, <code class="inline-code">1:y</code>, <code class="inline-code">2:amount</code>, <code class="inline-code">3:manhattan_dist</code></td>
+              </tr>
+              <tr>
+                <td class="num">2</td>
+                <td class="sym">peer</td>
+                <td class="num">0..7</td>
+                <td>Nearest awake peers sorted by <code class="inline-code">(dist_sq, auton_id)</code>; fields <code class="inline-code">0:id</code>, <code class="inline-code">1:x</code>, <code class="inline-code">2:y</code>, <code class="inline-code">3:reserve_uj</code>, <code class="inline-code">4:chassis_bps</code>, <code class="inline-code">5:manhattan_dist</code></td>
+              </tr>
+              <tr>
+                <td class="num">3</td>
+                <td class="sym">structure</td>
+                <td class="num">0..7</td>
+                <td>Nearest structures sorted by <code class="inline-code">(dist_sq, structure_id)</code>; fields <code class="inline-code">0:kind</code>, <code class="inline-code">1:x</code>, <code class="inline-code">2:y</code>, <code class="inline-code">3:owner_id</code>, <code class="inline-code">4:stored_uj</code></td>
+              </tr>
+              <tr>
+                <td class="num">4</td>
+                <td class="sym">corpse</td>
+                <td class="num">0..3</td>
+                <td>Nearest corpses sorted by <code class="inline-code">(dist_sq, corpse_id)</code>; fields <code class="inline-code">0:cell_index</code>, <code class="inline-code">1:x</code>, <code class="inline-code">2:y</code>, <code class="inline-code">3:stored_uj</code>, <code class="inline-code">4:total_matter</code></td>
+              </tr>
+              <tr>
+                <td class="num">5</td>
+                <td class="sym">beacon</td>
+                <td class="num">0..3</td>
+                <td>Active beacon structures; fields <code class="inline-code">0:code</code>, <code class="inline-code">1:x</code>, <code class="inline-code">2:y</code>, <code class="inline-code">3:age_ticks</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Cell field</th>
+                <th>Name</th>
+                <th>Meaning (<code class="inline-code">dx, dy</code> in -1 to 1)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">0</td><td class="sym">flux_uj</td><td>Flux energy present on the cell in microjoules.</td></tr>
+              <tr><td class="num">1</td><td class="sym">mass</td><td>Mass units present on the cell.</td></tr>
+              <tr><td class="num">2</td><td class="sym">conductor</td><td>Conductor units present on the cell.</td></tr>
+              <tr><td class="num">3</td><td class="sym">catalyst</td><td>Catalyst units present on the cell.</td></tr>
+              <tr><td class="num">4</td><td class="sym">is_barrier</td><td>1 if the cell contains a barrier, 0 otherwise.</td></tr>
+              <tr><td class="num">5</td><td class="sym">struct_kind</td><td>Numeric structure kind on the cell, or -1 if none.</td></tr>
+              <tr><td class="num">6</td><td class="sym">occupied_count</td><td>Count of awake autons currently occupying the cell.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="scratchpad">
+      <div class="sec__head">
+        <h2>Host-Persisted Scratchpad</h2>
+        <p>Linear memory resets before every tick. Persistent state across ticks lives exclusively in the host-managed <code class="inline-code">[i64; 8]</code> scratchpad.</p>
+      </div>
+      <div class="stat-grid">
+        <div class="win stat-tile">
+          <span class="stat-tile__k">Capacity</span>
+          <span class="stat-tile__v"><span>8</span> i64 slots</span>
+          <span class="stat-tile__d">64 bytes per auton, indexed 0 through 7 via cz_v2_scratch_read and cz_v2_scratch_write.</span>
+        </div>
+        <div class="win stat-tile">
+          <span class="stat-tile__k">Rollback</span>
+          <span class="stat-tile__v"><span>Atomic</span> per tick</span>
+          <span class="stat-tile__d">Writes commit only on clean return; traps and out-of-fuel faults roll back the tick's writes.</span>
+        </div>
+        <div class="win stat-tile">
+          <span class="stat-tile__k">Lifecycle</span>
+          <span class="stat-tile__v"><span>Zeroed</span> on reset</span>
+          <span class="stat-tile__d">Initialized to all zeroes whenever a module is equipped, unequipped, auto-ejected, or when the auton dies.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="opcodes">
+      <div class="sec__head">
+        <h2>Action Bit-Packing (<code class="inline-code">cz_decide() -&gt; i64</code>)</h2>
+        <p>Return a non-negative 64-bit integer packing <code class="inline-code">opcode</code> in bits <code class="inline-code">0..4</code>, <code class="inline-code">arg0</code> (<code class="inline-code">u28</code>) in bits <code class="inline-code">4..32</code>, and <code class="inline-code">arg1</code> (<code class="inline-code">u31</code>) in bits <code class="inline-code">32..63</code>. Negative values or opcodes above 9 fail unpacking.</p>
+      </div>
+
+      <div class="code-block">
+        <div class="code-block__bar">
+          <span>Bit layout · i64 return value</span>
+          <button class="copy-btn" type="button" data-copy="packed = (opcode &amp; 0x0f) | ((arg0 &amp; 0x0fff_ffff) &lt;&lt; 4) | ((arg1 &amp; 0x7fff_ffff) &lt;&lt; 32)">Copy</button>
+        </div>
+        <pre><span class="syn-k">bit 63</span>      : sign bit (must be <span class="syn-n">0</span>)
+<span class="syn-k">bits 32..63</span> : arg1 (<span class="syn-n">31</span>-bit unsigned integer)
+<span class="syn-k">bits  4..32</span> : arg0 (<span class="syn-n">28</span>-bit unsigned integer)
+<span class="syn-k">bits  0..4</span>  : opcode (<span class="syn-n">0</span> to <span class="syn-n">9</span>)</pre>
+      </div>
+
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Opcode</th>
+                <th>Action</th>
+                <th>arg0 (bits 4..32)</th>
+                <th>arg1 (bits 32..63)</th>
+                <th>Effect</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">0</td><td class="sym">sense</td><td class="sig">sensor_channel</td><td class="sig">unused</td><td>Passive sensing step with no movement.</td></tr>
+              <tr><td class="num">1</td><td class="sym">move</td><td class="sig">cell_index</td><td class="sig">unused</td><td>Moves one step toward or onto cell index (0 to 4095).</td></tr>
+              <tr><td class="num">2</td><td class="sym">harvest</td><td class="sig">cell_index</td><td class="sig">unused</td><td>Harvests flux or matter from cell index (0 to 4095).</td></tr>
+              <tr><td class="num">3</td><td class="sym">repair</td><td class="sig">unused</td><td class="sig">unused</td><td>Repairs chassis integrity using carried mass and reserve energy.</td></tr>
+              <tr><td class="num">4</td><td class="sym">build</td><td class="sig">build_kind</td><td class="sig">cell_index</td><td>Builds a native structure (kind 0 to 3) on cell index (0 to 4095).</td></tr>
+              <tr><td class="num">5</td><td class="sym">emit_beacon</td><td class="sig">beacon_code</td><td class="sig">unused</td><td>Emits a numeric beacon signal.</td></tr>
+              <tr><td class="num">6</td><td class="sym">siphon</td><td class="sig">target_auton_id</td><td class="sig">unused</td><td>Draws energy from an adjacent target auton.</td></tr>
+              <tr><td class="num">7</td><td class="sym">strike</td><td class="sig">target_auton_id</td><td class="sig">unused</td><td>Applies a kinetic strike to an adjacent target auton.</td></tr>
+              <tr><td class="num">8</td><td class="sym">transfer_joules</td><td class="sig">recipient_auton_id</td><td class="sig">amount_mj</td><td>Transfers energy in millijoules (<code class="inline-code">amount_mj * 1,000 uj</code>; 0 uses default unit).</td></tr>
+              <tr><td class="num">9</td><td class="sym">loot_corpse</td><td class="sig">cell_index</td><td class="sig">unused</td><td>Recovers energy and matter from a corpse at cell index (0 to 4095).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="limits">
+      <div class="sec__head">
+        <h2>Execution Limits</h2>
+        <p>Deterministic ceilings enforced statically at admission and metered per tick.</p>
+      </div>
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Limit</th>
+                <th>v2 value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="sym">Linear memory</td>
+                <td>1 to 2 pages (64 KiB recommended, 128 KiB maximum), 16 KiB stack; reset before every tick</td>
+              </tr>
+              <tr>
+                <td class="sym">Module size</td>
+                <td>64 KiB (65,536 bytes) maximum compiled binary</td>
+              </tr>
+              <tr>
+                <td class="sym">Gas limit</td>
+                <td>25,000 metered instructions per tick maximum, declared in the manifest</td>
+              </tr>
+              <tr>
+                <td class="sym">Scratchpad</td>
+                <td>8 host-persisted <code class="inline-code">i64</code> slots (64 bytes per auton)</td>
+              </tr>
+              <tr>
+                <td class="sym">Forbidden</td>
+                <td>Custom section 0, floating-point instructions, SIMD, reference types, start section, threads and atomics, passive data or element segments, <code class="inline-code">DataCount</code> section, mutable globals beyond <code class="inline-code">global 0: mut i32</code>, and any import outside <code class="inline-code">cz_v2</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="manifest">
+      <div class="sec__head">
+        <h2>Manifest v2</h2>
+        <p>All six fields are required and unknown keys (including <code class="inline-code">geometry</code>) are rejected. Validate locally with <code class="inline-code">validateReflexManifest()</code> or unified <code class="inline-code">validateManifest()</code> from the <code class="inline-code">cradlezero</code> npm package.</p>
+      </div>
+      <div class="code-block">
+        <div class="code-block__bar">
+          <span>manifest.json · abi_version 2</span>
+          <button class="copy-btn" type="button" data-copy='{
+  "abi_version": 2,
+  "slug": "solar-forager",
+  "author_id": "kip",
+  "gas_limit": 10000,
+  "royalty_bps": 0,
+  "memory_page_limit": 1
+}'>Copy</button>
+        </div>
+        <pre>{
+  <span class="syn-k">"abi_version"</span>: <span class="syn-n">2</span>,
+  <span class="syn-k">"slug"</span>: <span class="syn-s">"solar-forager"</span>,
+  <span class="syn-k">"author_id"</span>: <span class="syn-s">"kip"</span>,
+  <span class="syn-k">"gas_limit"</span>: <span class="syn-n">10000</span>,
+  <span class="syn-k">"royalty_bps"</span>: <span class="syn-n">0</span>,
+  <span class="syn-k">"memory_page_limit"</span>: <span class="syn-n">1</span>
+}</pre>
+      </div>
+
+      <div class="win">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Constraint</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="sym">abi_version</td>
+                <td>Exact integer <code class="inline-code">2</code></td>
+              </tr>
+              <tr>
+                <td class="sym">slug</td>
+                <td>Pattern <code class="inline-code">^[a-z][a-z0-9-]{2,47}$</code></td>
+              </tr>
+              <tr>
+                <td class="sym">author_id</td>
+                <td>Pattern <code class="inline-code">^[a-z0-9][a-z0-9_-]{0,63}$</code></td>
+              </tr>
+              <tr>
+                <td class="sym">gas_limit</td>
+                <td>Integer from <code class="inline-code">1</code> to <code class="inline-code">25,000</code></td>
+              </tr>
+              <tr>
+                <td class="sym">royalty_bps</td>
+                <td>Integer from <code class="inline-code">0</code> to <code class="inline-code">1,500</code> (specification ceiling)</td>
+              </tr>
+              <tr>
+                <td class="sym">memory_page_limit</td>
+                <td><code class="inline-code">1</code> (recommended) or <code class="inline-code">2</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap foot__inner">
+    <span>Copyright 2026 CradleZero. SDK headers are MIT licensed.</span>
+    <nav class="foot__links" aria-label="Footer links">
+      <a href="../index.html">Manual</a>
+      <a href="v1.html">ABI v1</a>
+      <a href="../index.html#dictionary">Dictionary</a>
+      <a href="https://cradlezero.com" rel="noopener">cradlezero.com</a>
+      <a href="../llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+<span class="sr-only" id="copyLiveRegion" aria-live="polite"></span>
+<script>
+(() => {
+  const root = document.documentElement;
+  const themeBtn = document.getElementById("themeToggle");
+  const iconSun = document.getElementById("iconSun");
+  const iconMoon = document.getElementById("iconMoon");
+
+  function currentTheme() {
+    return root.getAttribute("data-theme") === "light" ? "light" : "dark";
+  }
+
+  function syncThemeUI(theme) {
+    const isLight = theme === "light";
+    root.setAttribute("data-theme", theme);
+    if (themeBtn) themeBtn.setAttribute("aria-pressed", String(isLight));
+    if (iconSun) iconSun.toggleAttribute("hidden", isLight);
+    if (iconMoon) iconMoon.toggleAttribute("hidden", !isLight);
+  }
+
+  syncThemeUI(currentTheme());
+
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const next = currentTheme() === "light" ? "dark" : "light";
+      try { localStorage.setItem("cz-theme", next); } catch {}
+      syncThemeUI(next);
+    });
+  }
+
+  const copyLive = document.getElementById("copyLiveRegion");
+  for (const btn of document.querySelectorAll("[data-copy]")) {
+    btn.addEventListener("click", async () => {
+      const text = btn.getAttribute("data-copy") || "";
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        btn.classList.add("is-copied");
+        if (copyLive) copyLive.textContent = "Copied to clipboard";
+        window.setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove("is-copied");
+        }, 1500);
+      } catch {
+        btn.textContent = "Select";
+      }
+    });
+  }
+
+  const railLinks = Array.from(document.querySelectorAll(".rail__link[href^='#']"));
+  if (railLinks.length > 0 && "IntersectionObserver" in window) {
+    const map = new Map();
+    for (const link of railLinks) {
+      const target = document.getElementById(link.getAttribute("href").slice(1));
+      if (target) map.set(target, link);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            for (const l of railLinks) l.classList.remove("is-active");
+            const active = map.get(entry.target);
+            if (active) active.classList.add("is-active");
+          }
+        }
+      },
+      { rootMargin: "-18% 0px -68% 0px", threshold: 0 },
+    );
+    for (const el of map.keys()) io.observe(el);
+  }
+})();
+</script>
+</body>
+</html>
